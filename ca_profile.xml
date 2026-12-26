@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<CommunityApplications>
+  <Profile>
+Hi, I'm CatalinGB. I'm an Unraid user sharing container templates for apps I run on my own server.
+
+**Norish AIO** is my all-in-one packaging of the open-source recipe manager Norish. It bundles Norish, PostgreSQL 17, Valkey 9 and the Obscura page renderer in a single container for Unraid 7.x, with no Compose or extra service containers required. Persistent data, including the database, stays under appdata.
+
+Support for my templates is handled through GitHub Issues in the templates repository.
+  </Profile>
+  <Icon>https://raw.githubusercontent.com/CatalinGB/unraid-community-apps/main/profile.png</Icon>
+  <WebPage>https://github.com/CatalinGB/unraid-community-apps/issues</WebPage>
+  <Forum>https://github.com/CatalinGB/unraid-community-apps/issues</Forum>
+</CommunityApplications>

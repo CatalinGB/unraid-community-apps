@@ -1,0 +1,21 @@
+#!/command/with-contenv sh
+# PostgreSQL 17 via the upstream postgres image's entrypoint. Runs as root so
+# the entrypoint can prepare permissions, initialize an empty PGDATA and then
+# drop to the postgres account.
+set -eu
+
+export PGDATA=/config/postgres
+export POSTGRES_USER=postgres
+export POSTGRES_DB=norish
+export POSTGRES_PASSWORD="${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}"
+export PGPORT=5432
+# initdb defaults loopback TCP to trust, which would make POSTGRES_PASSWORD
+# irrelevant to Norish's 127.0.0.1 connection and hide password changes.
+# Require scram-sha-256 for TCP while keeping the local socket trust, which
+# postgres-sync uses to update the role password when the setting changes.
+export POSTGRES_INITDB_ARGS="${POSTGRES_INITDB_ARGS:---auth-host=scram-sha-256 --auth-local=trust}"
+
+exec /usr/local/bin/docker-entrypoint.sh postgres \
+  -c listen_addresses=127.0.0.1 \
+  -c port=5432 \
+  -c unix_socket_directories=/run/postgresql

@@ -1,0 +1,4 @@
+#!/command/with-contenv sh
+set -eu
+
+exec s6-setuidgid valkey /usr/bin/valkey-server /etc/norish-aio/valkey.conf

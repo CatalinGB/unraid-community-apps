@@ -1,0 +1,48 @@
+#!/command/with-contenv bash
+# shellcheck shell=bash
+set -Eeuo pipefail
+
+PUID="${PUID:-99}"
+PGID="${PGID:-100}"
+
+export NODE_ENV=production \
+	NEXT_TELEMETRY_DISABLED=1 \
+	SKIP_ENV_VALIDATION=0 \
+	PORT=3000 \
+	HOST=0.0.0.0 \
+	NEXT_PUBLIC_BASE_PATH="" \
+	HOME=/config/norish \
+	XDG_CACHE_HOME=/config/norish/.cache \
+	XDG_CONFIG_HOME=/config/norish/.config \
+	TMPDIR=/config/norish/tmp \
+	UPLOADS_DIR=/config/norish/uploads \
+	YT_DLP_BIN_DIR=/app/bin \
+	DATABASE_HOST=127.0.0.1 \
+	DATABASE_PORT=5432 \
+	DATABASE=norish \
+	DATABASE_USER=postgres \
+	DATABASE_PASSWORD="${POSTGRES_PASSWORD:?}" \
+	VALKEY_URL=valkey://127.0.0.1:6379 \
+	OBSCURA_ENDPOINT=ws://127.0.0.1:9222 \
+	OBSCURA_CDP_TOKEN="${OBSCURA_CDP_TOKEN:?}" \
+	AUTH_URL="${AUTH_URL:?}"
+
+# Ignore blank optional template fields and any inherited connection aliases.
+unset DATABASE_URL REDIS_URL MASTER_KEY_PREVIOUS
+if [[ -n "${MASTER_KEY:-}" ]]; then
+	export MASTER_KEY
+else
+	unset MASTER_KEY
+fi
+if [[ -n "${TRUSTED_ORIGINS:-}" ]]; then
+	export TRUSTED_ORIGINS
+else
+	unset TRUSTED_ORIGINS
+fi
+
+cd /app
+
+exec s6-setuidgid "${PUID}:${PGID}" \
+	node --max-semi-space-size=4 --optimize-for-size \
+	--import /app/compiled-workspace-hooks.mjs \
+	/app/apps/web/server/index.js

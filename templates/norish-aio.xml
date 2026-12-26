@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Container version="2">
+  <Name>norish-aio</Name>
+  <Repository>ghcr.io/catalingb/norish-aio:latest</Repository>
+  <Registry>https://github.com/CatalinGB/unraid-community-apps/pkgs/container/norish-aio</Registry>
+  <Network>bridge</Network>
+  <Shell>bash</Shell>
+  <Privileged>false</Privileged>
+  <ExtraParams>--restart=on-failure --stop-timeout=120</ExtraParams>
+
+  <Icon>https://raw.githubusercontent.com/CatalinGB/unraid-community-apps/main/icons/norish-aio.png</Icon>
+  <WebUI>http://[IP]:[PORT:3000]</WebUI>
+
+  <Overview>Norish is a self-hosted recipe manager. Save recipes from recipe sites, YouTube, Instagram, photos and pasted text, then scale servings, switch between US and metric units, plan meals on a shared calendar, build real-time grocery lists and cook with step timers. Norish works offline on your own server and supports password, OIDC, GitHub and Google sign-in configured from its admin settings.
+
+This all-in-one image bundles everything Norish needs in one container for Unraid 7.x: Norish, PostgreSQL 17, Valkey 9 and Obscura. Obscura renders JavaScript-heavy recipe pages for URL imports and runs in stealth mode. Only the Norish web port is exposed. PostgreSQL, Valkey and Obscura listen on loopback inside the container, and all persistent data lives under the appdata path.
+
+Required settings: AUTH_URL must be the exact URL you type in your browser to open Norish, including http:// or https://, host or IP and port, with no path or trailing slash (for example http://192.168.1.10:3000). Generate OBSCURA_CDP_TOKEN with openssl rand -hex 32 and POSTGRES_PASSWORD with openssl rand -hex 24. Optional: MASTER_KEY (openssl rand -base64 32) pins the encryption key; if left blank, Norish generates one and saves it in appdata.
+
+After the container starts, open AUTH_URL and create the first administrator account. PostgreSQL, Valkey and Obscura are supervised inside the container and start before Norish; changing POSTGRES_PASSWORD later updates the database role on the next start. Back up the appdata folder. Use Advanced View for PUID, PGID, MASTER_KEY and TRUSTED_ORIGINS. See the README for reverse proxy, backup and support details.</Overview>
+
+  <Support>https://github.com/CatalinGB/unraid-community-apps/issues</Support>
+  <Project>https://github.com/norish-recipes/norish</Project>
+  <TemplateURL>https://raw.githubusercontent.com/CatalinGB/unraid-community-apps/main/templates/norish-aio.xml</TemplateURL>
+  <ReadMe>https://raw.githubusercontent.com/CatalinGB/unraid-community-apps/main/README.md</ReadMe>
+
+  <Category>Productivity Tools:Utilities</Category>
+  <ExtraSearchTerms>norish recipes cooking meal planner shopping list groceries import youtube instagram obscura postgres valkey</ExtraSearchTerms>
+
+  <Requires>OBSCURA_CDP_TOKEN, POSTGRES_PASSWORD and AUTH_URL are required. Generate the token with: openssl rand -hex 32 and the database password with: openssl rand -hex 24. Enter the URL you use to open Norish, for example http://192.168.1.10:3000. No separate database, cache or browser containers are needed. This template targets Unraid 7.x.</Requires>
+
+  <MinVer>7.0.0</MinVer>
+  <License>AGPL-3.0-or-later</License>
+  <Changes>
+### 2026.12.26
+- Initial Community Applications release.
+- Bundle Norish, PostgreSQL 17, Valkey 9 and Obscura in one container for Unraid 7.x, with persistent data under appdata.
+- Publish only the Norish web port; keep PostgreSQL, Valkey and Obscura on loopback inside the container.
+- Synchronize the PostgreSQL role password when POSTGRES_PASSWORD is changed.
+  </Changes>
+
+  <!-- Web interface and API -->
+  <Config Name="WebUI Port" Target="3000" Default="3000" Mode="tcp"
+          Description="Port for the Norish web interface and API. Open http://[IP]:[PORT:3000]. If you change this port, update AUTH_URL to match."
+          Type="Port" Display="always" Required="true" Mask="false">3000</Config>
+
+  <!-- Persistent data -->
+  <Config Name="Appdata Path" Target="/config" Default="/mnt/user/appdata/norish-aio" Mode="rw"
+          Description="Persistent Norish uploads, generated key file, PostgreSQL database and Valkey data. Use a unique folder and include it in backups. With the container stopped, you can copy this folder for a backup."
+          Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/norish-aio</Config>
+
+  <!-- Required settings -->
+  <Config Name="AUTH_URL" Target="AUTH_URL" Default=""
+          Description="REQUIRED. The exact URL you use to open Norish, including http:// or https://, host or IP and port, with no path or trailing slash. Examples: http://192.168.1.10:3000 or https://recipes.example.com. Norish redirects sign-in to this URL, so it must match the address bar. Behind a reverse proxy, use the public https URL."
+          Type="Variable" Display="always" Required="true" Mask="false"></Config>
+
+  <Config Name="OBSCURA_CDP_TOKEN" Target="OBSCURA_CDP_TOKEN" Default=""
+          Description="REQUIRED. Secret shared by Norish and the bundled Obscura renderer for browser authentication; at least 32 characters. Generate one with: openssl rand -hex 32. Do not reuse a password from another service."
+          Type="Variable" Display="always" Required="true" Mask="true"></Config>
+
+  <Config Name="POSTGRES_PASSWORD" Target="POSTGRES_PASSWORD" Default=""
+          Description="REQUIRED. Password for the bundled PostgreSQL database, user postgres, database norish. Any non-empty value. Generate one with: openssl rand -hex 24. Changing it later is supported; the database password is synchronized on the next start."
+          Type="Variable" Display="always" Required="true" Mask="true"></Config>
+
+  <!-- Advanced settings -->
+  <Config Name="MASTER_KEY" Target="MASTER_KEY" Default=""
+          Description="Optional. Pins the key Norish uses to encrypt secrets stored in the database. Leave blank and Norish generates one in appdata at norish/uploads/.norish/master-key.json. If set, use standard base64 that decodes to at least 24 bytes (for example openssl rand -base64 32). Once set, keep it unchanged and back it up separately; changing or clearing it can make encrypted data unreadable."
+          Type="Variable" Display="advanced" Required="false" Mask="true"></Config>
+
+  <Config Name="TRUSTED_ORIGINS" Target="TRUSTED_ORIGINS" Default=""
+          Description="Optional. Comma-separated additional origins allowed to access Norish, such as http://192.168.1.10:3000,https://recipes.example.com. Leave blank for normal use. Add entries only if you open Norish through more than one address."
+          Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
+
+  <Config Name="PUID" Target="PUID" Default="99"
+          Description="User ID that owns Norish data and runs the Norish and Obscura processes. Unraid's standard nobody user is 99."
+          Type="Variable" Display="advanced" Required="false" Mask="false">99</Config>
+
+  <Config Name="PGID" Target="PGID" Default="100"
+          Description="Group ID for Norish data and processes. Unraid's standard users group is 100."
+          Type="Variable" Display="advanced" Required="false" Mask="false">100</Config>
+</Container>
