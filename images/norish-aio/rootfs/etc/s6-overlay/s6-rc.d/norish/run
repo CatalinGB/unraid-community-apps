@@ -2,8 +2,7 @@
 # shellcheck shell=bash
 set -Eeuo pipefail
 
-PUID="${PUID:-99}"
-PGID="${PGID:-100}"
+source /etc/norish-aio/common.sh
 
 export NODE_ENV=production \
 	NEXT_TELEMETRY_DISABLED=1 \
@@ -17,17 +16,19 @@ export NODE_ENV=production \
 	TMPDIR=/config/norish/tmp \
 	UPLOADS_DIR=/config/norish/uploads \
 	YT_DLP_BIN_DIR=/app/bin \
-	DATABASE_HOST=127.0.0.1 \
-	DATABASE_PORT=5432 \
-	DATABASE=norish \
-	DATABASE_USER=postgres \
+	DATABASE_HOST="${NORISH_DB_HOST}" \
+	DATABASE_PORT="${NORISH_DB_PORT}" \
+	DATABASE="${NORISH_DB_NAME}" \
+	DATABASE_USER="${NORISH_DB_USER}" \
 	DATABASE_PASSWORD="${POSTGRES_PASSWORD:?}" \
 	VALKEY_URL=valkey://127.0.0.1:6379 \
 	OBSCURA_ENDPOINT=ws://127.0.0.1:9222 \
 	OBSCURA_CDP_TOKEN="${OBSCURA_CDP_TOKEN:?}" \
 	AUTH_URL="${AUTH_URL:?}"
 
-# Ignore blank optional template fields and any inherited connection aliases.
+# Force the bundled service connections and ignore inherited overrides.
+# MASTER_KEY_PREVIOUS belongs to manual key rotation, which this template does
+# not expose; a blank MASTER_KEY uses the generated key file instead.
 unset DATABASE_URL REDIS_URL MASTER_KEY_PREVIOUS
 if [[ -n "${MASTER_KEY:-}" ]]; then
 	export MASTER_KEY

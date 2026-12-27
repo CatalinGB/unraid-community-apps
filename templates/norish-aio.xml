@@ -6,7 +6,7 @@
   <Network>bridge</Network>
   <Shell>bash</Shell>
   <Privileged>false</Privileged>
-  <ExtraParams>--restart=on-failure --stop-timeout=120</ExtraParams>
+  <ExtraParams>--restart=on-failure --stop-timeout=180</ExtraParams>
 
   <Icon>https://raw.githubusercontent.com/CatalinGB/unraid-community-apps/main/icons/norish-aio.png</Icon>
   <WebUI>http://[IP]:[PORT:3000]</WebUI>
@@ -24,7 +24,7 @@ After the container starts, open AUTH_URL and create the first administrator acc
   <TemplateURL>https://raw.githubusercontent.com/CatalinGB/unraid-community-apps/main/templates/norish-aio.xml</TemplateURL>
   <ReadMe>https://raw.githubusercontent.com/CatalinGB/unraid-community-apps/main/README.md</ReadMe>
 
-  <Category>Productivity Tools:Utilities</Category>
+  <Category>Productivity: Tools:Utilities</Category>
   <ExtraSearchTerms>norish recipes cooking meal planner shopping list groceries import youtube instagram obscura postgres valkey</ExtraSearchTerms>
 
   <Requires>OBSCURA_CDP_TOKEN, POSTGRES_PASSWORD and AUTH_URL are required. Generate the token with: openssl rand -hex 32 and the database password with: openssl rand -hex 24. Enter the URL you use to open Norish, for example http://192.168.1.10:3000. No separate database, cache or browser containers are needed. This template targets Unraid 7.x.</Requires>
@@ -34,7 +34,8 @@ After the container starts, open AUTH_URL and create the first administrator acc
   <Changes>
 ### 2026.12.26
 - Initial Community Applications release.
-- Bundle Norish, PostgreSQL 17, Valkey 9 and Obscura in one container for Unraid 7.x, with persistent data under appdata.
+- Build the AIO image from the official Norish, PostgreSQL 17, Valkey 9 (Alpine variant) and Obscura images, with Valkey Lua verified at build time.
+- Bundle all four services in one container for Unraid 7.x, with persistent data under appdata.
 - Publish only the Norish web port; keep PostgreSQL, Valkey and Obscura on loopback inside the container.
 - Synchronize the PostgreSQL role password when POSTGRES_PASSWORD is changed.
   </Changes>

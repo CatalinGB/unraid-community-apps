@@ -1,13 +1,15 @@
 # Norish AIO for Unraid
 
-A single-container, all-in-one **Norish** template for Unraid 7.x. It bundles the four services from the upstream Compose stack so you do not need Docker Compose or separate database, cache and browser containers:
+A single-container, all-in-one **Norish** template for Unraid 7.x. It bundles the four services from the upstream Compose stack, each taken from its official upstream image, so you do not need Docker Compose or separate database, cache and browser containers:
 
-| Service | Source | Purpose |
+| Service | Official image | Purpose |
 | --- | --- | --- |
 | Norish | `norishapp/norish:latest` | Recipe manager web app |
 | PostgreSQL 17 | `postgres:17-alpine` | Norish database |
-| Valkey 9 | Alpine `valkey` 9 package with Lua module | Queues and real-time state |
+| Valkey 9 | `valkey/valkey:9-alpine` | Queues and real-time state; includes Lua scripting |
 | Obscura | `norishapp/obscura:0.2.7-norish.1` | Headless browser that renders recipe pages |
+
+The official `valkey/valkey:9-alpine` image is the Alpine (musl) variant of `valkey/valkey:9`; it matches the Alpine runtime of the PostgreSQL and Norish images, and the build verifies that its built-in Lua engine can run `EVAL` before publishing.
 
 The services are supervised inside the container by s6-overlay. Only the Norish web port (3000 by default) is published; PostgreSQL, Valkey and Obscura listen on loopback only.
 

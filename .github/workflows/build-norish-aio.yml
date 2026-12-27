@@ -7,7 +7,7 @@ on:
       - "images/norish-aio/**"
       - ".github/workflows/build-norish-aio.yml"
   schedule:
-    # Rebuild weekly to pick up upstream Norish, PostgreSQL and Alpine updates.
+    # Rebuild weekly to pick up upstream Norish, PostgreSQL, Valkey and Obscura updates.
     - cron: "23 4 * * 0"
   workflow_dispatch:
 

@@ -6,15 +6,20 @@
 # template password later and have Norish's connection keep working.
 set -Eeuo pipefail
 
-log() {
-	printf '%s [postgres-sync] %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*" >&2
-}
+source /etc/norish-aio/common.sh
 
 : "${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}"
 
+db_authenticates() {
+	PGPASSWORD="${POSTGRES_PASSWORD}" s6-setuidgid postgres \
+		psql -h "${NORISH_DB_HOST}" -p "${NORISH_DB_PORT}" -U "${NORISH_DB_USER}" \
+		-d "${NORISH_DB_NAME}" -Atqc 'SELECT 1' >/dev/null 2>&1
+}
+
 ready=0
 for _ in $(seq 1 180); do
-	if s6-setuidgid postgres pg_isready -h 127.0.0.1 -p 5432 -U postgres >/dev/null 2>&1; then
+	if s6-setuidgid postgres pg_isready -h "${NORISH_DB_HOST}" -p "${NORISH_DB_PORT}" \
+		-U "${NORISH_DB_USER}" >/dev/null 2>&1; then
 		ready=1
 		break
 	fi
@@ -22,34 +27,32 @@ for _ in $(seq 1 180); do
 done
 
 if [[ "${ready}" -ne 1 ]]; then
-	log "ERROR: PostgreSQL did not become ready on 127.0.0.1:5432 within 180 seconds"
+	aio_log postgres-sync "ERROR: PostgreSQL did not become ready on ${NORISH_DB_HOST}:${NORISH_DB_PORT} within 180 seconds"
 	exit 1
 fi
 
 # Can Norish's credentials already authenticate over TCP? If so, nothing to do.
-if PGPASSWORD="${POSTGRES_PASSWORD}" s6-setuidgid postgres \
-	psql -h 127.0.0.1 -p 5432 -U postgres -d norish -Atqc 'SELECT 1' >/dev/null 2>&1; then
-	log "PostgreSQL is ready and the configured password authenticates"
+if db_authenticates; then
+	aio_log postgres-sync "PostgreSQL is ready and the configured password authenticates"
 	exit 0
 fi
 
-log "Configured password does not authenticate yet; updating the postgres role password via local socket"
+aio_log postgres-sync "Configured password does not authenticate yet; updating the ${NORISH_DB_USER} role password via local socket"
 # Local socket authentication is trust by default for the postgres image's
 # initdb; use psql's variable interpolation so any password characters are
 # quoted safely as an SQL literal.
-s6-setuidgid postgres psql -h /run/postgresql -p 5432 -U postgres -d postgres \
-	-v ON_ERROR_STOP=1 -v pw="${POSTGRES_PASSWORD}" >/dev/null <<'SQL'
-ALTER ROLE postgres WITH PASSWORD :'pw';
+s6-setuidgid postgres psql -h /run/postgresql -p "${NORISH_DB_PORT}" -U "${NORISH_DB_USER}" -d postgres \
+	-v ON_ERROR_STOP=1 -v role="${NORISH_DB_USER}" -v pw="${POSTGRES_PASSWORD}" >/dev/null <<'SQL'
+ALTER ROLE :"role" WITH PASSWORD :'pw';
 SQL
 
 for _ in $(seq 1 20); do
-	if PGPASSWORD="${POSTGRES_PASSWORD}" s6-setuidgid postgres \
-		psql -h 127.0.0.1 -p 5432 -U postgres -d norish -Atqc 'SELECT 1' >/dev/null 2>&1; then
-		log "PostgreSQL password synchronized"
+	if db_authenticates; then
+		aio_log postgres-sync "PostgreSQL password synchronized"
 		exit 0
 	fi
 	sleep 1
 done
 
-log "ERROR: PostgreSQL still rejects the configured password for database norish"
+aio_log postgres-sync "ERROR: PostgreSQL still rejects the configured password for database ${NORISH_DB_NAME}"
 exit 1

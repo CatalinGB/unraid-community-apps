@@ -13,9 +13,12 @@ export PGPORT=5432
 # irrelevant to Norish's 127.0.0.1 connection and hide password changes.
 # Require scram-sha-256 for TCP while keeping the local socket trust, which
 # postgres-sync uses to update the role password when the setting changes.
-export POSTGRES_INITDB_ARGS="${POSTGRES_INITDB_ARGS:---auth-host=scram-sha-256 --auth-local=trust}"
+# These are fixed (not inherited) so container environment overrides cannot
+# weaken TCP authentication or drop the initdb flags.
+export POSTGRES_INITDB_ARGS="--auth-host=scram-sha-256 --auth-local=trust"
+unset POSTGRES_HOST_AUTH_METHOD
 
 exec /usr/local/bin/docker-entrypoint.sh postgres \
-  -c listen_addresses=127.0.0.1 \
-  -c port=5432 \
-  -c unix_socket_directories=/run/postgresql
+	-c listen_addresses=127.0.0.1 \
+	-c port=5432 \
+	-c unix_socket_directories=/run/postgresql

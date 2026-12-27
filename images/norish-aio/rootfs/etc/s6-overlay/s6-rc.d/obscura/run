@@ -1,16 +1,16 @@
-#!/command/with-contenv sh
-set -eu
+#!/command/with-contenv bash
+# shellcheck shell=bash
+set -Eeuo pipefail
 
-PUID="${PUID:-99}"
-PGID="${PGID:-100}"
+source /etc/norish-aio/common.sh
 
 # Scope the bundled glibc runtime to Obscura only. Do not move these into the
-# image environment: Alpine tools and Node must keep using musl.
+# image environment: Alpine tools, Node and Valkey must keep using musl.
 export LD_LIBRARY_PATH="/opt/obscura/lib/current:/opt/obscura/usr/lib/current"
 export SSL_CERT_FILE="/opt/obscura/etc/ssl/certs/ca-certificates.crt"
 
 exec s6-setuidgid "${PUID}:${PGID}" /opt/obscura/bin/obscura serve \
-  --host 127.0.0.1 \
-  --port 9222 \
-  --stealth \
-  --storage-dir /config/obscura
+	--host 127.0.0.1 \
+	--port 9222 \
+	--stealth \
+	--storage-dir /config/obscura
